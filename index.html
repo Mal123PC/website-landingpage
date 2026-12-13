@@ -15,13 +15,24 @@
       align-items: center;
       min-height: 100vh;
       text-align: center;
+      overflow-x: hidden;
       background: radial-gradient(circle at 15% 20%, rgba(59,130,246,0.24), transparent 18%),
                   radial-gradient(circle at 85% 10%, rgba(168,85,247,0.18), transparent 16%),
                   radial-gradient(circle at 60% 75%, rgba(56,189,248,0.14), transparent 22%),
                   linear-gradient(135deg, #020617 0%, #0f172a 55%, #161b2a 100%);
       background-attachment: fixed;
     }
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
     .container {
+      position: relative;
+      z-index: 1;
       max-width: 700px;
       padding: 40px 30px;
       background: rgba(255,255,255,0.12);
@@ -158,6 +169,7 @@
   </style>
 </head>
 <body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
   <div class="container">
     <div class="logo-stack">
       <div class="top-row">
@@ -173,6 +185,7 @@
 
     <h1>123 PC</h1>
     <p>Professional PC Repairs, Home IT Support & Troubleshooting</p>
+    <p><strong>We will be closed from December 22nd to January 6th for Christmas and New Year. Please email or text during this period if you require assistance or to make a booking for 2027. Thank you.</strong></p>
 
     <div style="margin:30px auto; width:120px;">
       <div id="countdown" style="font-weight:bold; font-size:1.1rem;"></div>
@@ -218,6 +231,58 @@
 
     setInterval(updateCountdown, 1000);
     updateCountdown();
+
+    const canvas = document.getElementById('snow-canvas');
+    const context = canvas.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flakes = [];
+
+    function resizeCanvas() {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * pixelRatio;
+      canvas.height = window.innerHeight * pixelRatio;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const flakeCount = reduceMotion ? 0 : Math.min(90, Math.floor(window.innerWidth / 16));
+      flakes = Array.from({ length: flakeCount }, () => createFlake(true));
+    }
+
+    function createFlake(randomY = false) {
+      return {
+        x: Math.random() * window.innerWidth,
+        y: randomY ? Math.random() * window.innerHeight : -10,
+        radius: Math.random() * 2.2 + 0.8,
+        speed: Math.random() * 0.8 + 0.35,
+        drift: Math.random() * 0.6 - 0.3,
+        opacity: Math.random() * 0.55 + 0.35
+      };
+    }
+
+    function animateSnow() {
+      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (const flake of flakes) {
+        flake.y += flake.speed;
+        flake.x += flake.drift;
+
+        if (flake.y > window.innerHeight + 10 || flake.x < -10 || flake.x > window.innerWidth + 10) {
+          Object.assign(flake, createFlake(false));
+        }
+
+        context.beginPath();
+        context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        context.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+        context.fill();
+      }
+
+      if (!reduceMotion) requestAnimationFrame(animateSnow);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    animateSnow();
   </script>
 </body>
 </html>
